@@ -1,3 +1,6 @@
+"""All experiment parameters live here. Change values via dataclasses.replace(cfg, ...),
+never by editing model.py. Time unit: MINUTES."""
+
 from dataclasses import dataclass
 
 # frozen makes instances read-only. Config can't be changed by accident mid-experiment
@@ -5,11 +8,13 @@ from dataclasses import dataclass
 class Config:
     horizon: float = 7 * 24 * 60    # simulated horizon time (7 days) in minutes
 
+    # Regional Commuter service to Ottawa
     comm_rate: float = 40.0    # Commuter Poisson arrival rate, per hour (40 people per hour)
     comm_cap: int = 40       # Seats per commuter flight
     comm_every: float = 60.0   # Minutes between commuter flight
     comm_offset: float = 30.0  # First commuter flight is at minute 30, then every hour after that
 
+    # Provincial service to Calgary
     prov_every: float = 360.0  # Provincial flights are every 6 hours (6 * 60 = 360)
     prov_seats_business: int = 40     # Number of provincial business seats
     prov_seats_coach: int = 140  # Number of provincial coach seats
