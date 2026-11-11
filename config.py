@@ -27,3 +27,25 @@ class Config:
     # number of checked bags: P(0), P(1), P(2)
     bags_comm: tuple = (0.70, 0.25, 0.05)
     bags_prov: tuple = (0.30, 0.50, 0.20)
+
+    # Check-in counters + means
+    ci_business: int = 1
+    ci_coach: int = 3
+    ci_mean_pass: float = 2.0
+    ci_mean_bag: float = 1.0
+    ci_mean_other: float = 3.0
+
+    # Security Resources
+    sec_business: int = 1
+    sec_coach: int = 2
+    sec_mean: float = 3.0
+
+    # Money/Fare
+    fare_business: float = 1000.0
+    fare_prov_coach: float = 500.0
+    fare_comm_coach: float = 200.0
+    prov_operating_cost: float= 12000.0
+    comm_operating_cost: float = 1500.0
+    agent_wage: float = 35.0
+
+
