@@ -292,3 +292,51 @@ class AirportSim:
             self.events,
             (t, priority, next(self.seq), event, data),
         )
+
+    def make_pax(self, kind, cls, t_arr, dep=0.0, early=0.0):
+        """
+        Creates a passenger and schedules their arrival.
+        All service times are drawn here so changing staffing does not change
+        the service requirements assigned to the same passengers.
+        """
+        c = self.cfg
+        probabilities = c.bags_comm if kind == "comm" else c.bags_prov
+
+        bags = int(self.rng["bags"].choice(3, p=probabilities))
+
+        r = self.rng["checkin"]
+
+        # Boarding-pass processing applies to every passenger.
+        ci_time = r.exponential(c.ci_mean_pass)
+
+        # Each bag receives its own independent processing-time draw.
+        for _ in range(bags):
+            ci_time += r.exponential(c.ci_mean_bag)
+
+        # Draw both values even if the other-delay component does not apply.
+        # The baseline probability is 1, so everyone receives this component.
+        has_delay = r.random() < c.ci_prob_other
+        other_delay = r.exponential(c.ci_mean_other)
+
+        if has_delay:
+            ci_time += other_delay
+
+        sec_time = self.rng["security"].exponential(c.sec_mean)
+
+        p = Pax(
+            kind=kind,
+            cls=cls,
+            t_arr=t_arr,
+            bags=bags,
+            ci_time=float(ci_time),
+            sec_time=float(sec_time),
+            dep=dep,
+            early=early,
+        )
+
+        self.pax.append(p)
+        self.schedule(t_arr, ARRIVE, "arrive", p)
+
+        return p
+
+    
