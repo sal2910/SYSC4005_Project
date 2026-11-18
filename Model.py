@@ -31,13 +31,11 @@ SEC_DONE, CI_DONE, DEPART, ARRIVE = 0, 1, 2, 3
 class Pax:
     """ 
     Stores passenger information and the outcome of their airport visit.
-
     kind: "comm" or "prov"
     cls: "biz" or "coach"
 
     Bags and service times are generated when the passenger is created.
     dep and early are only used for provincial passengers.
-    
     """
 
     kind: str
@@ -52,12 +50,10 @@ class Pax:
     outcome: str = ""
     left_behind: bool = False
 
-
 class Pool:
     """A pool of identical servers with one FIFO queue and time-weighted statistics."""
 
     def __init__(self, n):
-        
         self.n = n
         self.busy = 0
         self.queue = deque()
@@ -73,7 +69,6 @@ class Pool:
     def update(self, t):
         """
         Updates the time-weighted statistics before the pool changes state.
-
         The previous queue length and busy count apply over the elapsed time.
         """
         dt = t - self.last
@@ -86,7 +81,6 @@ class Pool:
     def join(self, pax, t):
         """
         Adds a passenger to the FIFO queue.
-
         The queue-entry time is stored to calculate their waiting time.
         """
         self.update(t)
@@ -95,7 +89,6 @@ class Pool:
     def try_start(self, t):
         """
         Starts the next waiting passenger if a server is free.
-
         :return: Passenger starting service, or None
         """
         self.update(t)
@@ -119,7 +112,6 @@ class Pool:
     def note_queue(self):
         """
         Records the maximum queue after available servers have been filled.
-
         Someone who starts service immediately should not count as waiting.
         """
         self.max_q = max(self.max_q, len(self.queue))
@@ -135,7 +127,6 @@ class Pool:
     def summary(self, horizon):
         """
         Returns this pool's replication-level statistics.
-
         Waiting times include only passengers who started service.
         'served' is the number of service starts, not service completions.
         """
@@ -215,7 +206,6 @@ class AirportSim:
             raise ValueError(
                 "The first commuter departure cannot be negative."
             )
-
         counts = (
             c.ci_business,
             c.ci_coach,
@@ -248,3 +238,57 @@ class AirportSim:
 
         if c.arrival_variance <= 0:
             raise ValueError("Arrival variance must be positive.")
+
+         # Prevent provincial arrivals before time zero.
+        if not 0 <= c.arrival_low < c.arrival_high <= c.prov_every:
+            raise ValueError(
+                "Arrival limits must satisfy "
+                "0 <= arrival_low < arrival_high <= prov_every."
+            )
+
+        for probability in (
+            c.prob_occ_business,
+            c.prob_occ_coach,
+            c.ci_prob_other,
+        ):
+            if not 0 <= probability <= 1:
+                raise ValueError(
+                    "Probabilities must be between zero and one."
+                )
+
+        for probabilities in (c.bags_comm, c.bags_prov):
+            if (
+                len(probabilities) != 3
+                or any(p < 0 for p in probabilities)
+                or not np.isclose(
+                    sum(probabilities),
+                    1.0,
+                    rtol=0.0,
+                    atol=1e-10,
+                )
+            ):
+                raise ValueError(
+                    "Bag probabilities must contain three nonnegative "
+                    "values that sum to one."
+                )
+
+        means = (
+            c.ci_mean_pass,
+            c.ci_mean_bag,
+            c.ci_mean_other,
+            c.sec_mean,
+        )
+
+        if any(mean <= 0 for mean in means):
+            raise ValueError("Service-time means must be positive.")
+
+    def schedule(self, t, priority, event, data=None):
+        """
+        Adds an event to the event list.
+
+        The sequence number breaks ties without comparing passenger objects.
+        """
+        heapq.heappush(
+            self.events,
+            (t, priority, next(self.seq), event, data),
+        )
