@@ -230,3 +230,21 @@ class AirportSim:
             raise ValueError(
                 "Server and seat counts must be nonnegative integers."
             )
+
+        # Read the limit directly so a missing or mistyped field is not hidden.
+        # Verification tests can raise this limit through Config.
+        max_counters = c.max_checkin_counters
+
+        if int(max_counters) != max_counters or max_counters < 0:
+            raise ValueError(
+                "max_checkin_counters must be a nonnegative integer."
+            )
+
+        if c.ci_business + c.ci_coach > max_counters:
+            raise ValueError(
+                f"Total check-in staffing exceeds the configured "
+                f"limit of {max_counters} counters."
+            )
+
+        if c.arrival_variance <= 0:
+            raise ValueError("Arrival variance must be positive.")
