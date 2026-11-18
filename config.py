@@ -24,8 +24,11 @@ class Config:
     arrival_mean: float = 75.0     # Untruncated mean
     arrival_variance: float = 50.0 # Untruncated variance
 
-    # arrival_low =       # truncation lower limit, WE MUST CHOOSE
-    # arrival_high =      # truncation upper limit, WE MUST CHOOSE
+    # Truncation limits = mean +/- ~4.2 sd (sd = sqrt(50) ~ 7.07). Physically: nobody shows up
+    # less than 45 min or more than 105 min before departure. Removes < 0.01% of the mass,
+    # and 105 > 90 so the refund rule can still trigger.
+    arrival_low: float = 45.0      # truncation lower limit (min before departure)
+    arrival_high: float = 105.0    # truncation upper limit (min before departure)
 
     prov_refund_min: float = 90.0   # a missed provincial passenger who arrived at least this early must be refunded
 
@@ -39,6 +42,7 @@ class Config:
     ci_mean_pass: float = 2.0
     ci_mean_bag: float = 1.0
     ci_mean_other: float = 3.0
+    ci_prob_other: float = 1.0     # prob. a passenger has 'other problems/delays' (1.0 = everyone, literal spec reading)
 
     # Security Resources
     sec_business: int = 1
@@ -52,5 +56,4 @@ class Config:
     prov_operating_cost: float= 12000.0
     comm_operating_cost: float = 1500.0
     agent_wage: float = 35.0
-
-
+    staff_limit: float = 0.05      # check-in staffing cost must be <= 5% of ticket revenue
