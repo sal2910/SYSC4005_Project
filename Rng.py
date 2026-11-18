@@ -14,12 +14,12 @@ ND = NormalDist()       # standard normal (mean = 0, sd =1)
 
 def make_streams(seed) -> dict:
     """
-    Creates 4 independent random number generators (RNGs) from a given Numpy seed
+    Creates 5 independent random number generators (RNGs) from a given Numpy seed
     sequence.
     """
     # fresh copy of the original seed sequence
     fresh = np.random.SeedSequence(seed.entropy, spawn_key=seed.spawn_key)
-    # makes 4 independent child seeds using spawn(), then turns each into generators
+    # makes 5 independent child seeds using spawn(), then turns each into generators
     return {n: np.random.default_rng(s) for n, s in zip(STREAMS, fresh.spawn(len(STREAMS)))}
 
 def trunc_norm(rng, mu, sd, lo, hi):
