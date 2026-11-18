@@ -156,4 +156,40 @@ class Pool:
 
 # Airport Sim Class
 class AirportSim:
-    """Simulation class"""
+    """
+    Simulation class. One object = one replication.
+    res = AirportSim(cfg, seed).run()
+    """
+    def __init__(self, cfg, streams):
+        self.cfg = cfg
+        self.rng = streams
+        self.validate_config()
+
+        self.events = []
+
+        # Gives each event a unique number to break remaining ties.
+        self.seq = itertools.count()
+        self.has_run = False
+
+        self.pax = []
+        self.flights = {}
+
+        self.gate = deque()
+        self.gate_waits = []
+
+        self.arrived = 0
+        self.prov_done_sec = 0
+        self.comm_boarded = 0
+        self.comm_left_behind = 0
+
+        self.n_comm_flights = 0
+        self.n_prov_flights = 0
+
+        self.pools = {
+            ("ci", "biz"): Pool(cfg.ci_business),
+            ("ci", "coach"): Pool(cfg.ci_coach),
+            ("sec", "biz"): Pool(cfg.sec_business),
+            ("sec", "coach"): Pool(cfg.sec_coach),
+        }
+
+        
