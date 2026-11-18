@@ -192,4 +192,41 @@ class AirportSim:
             ("sec", "coach"): Pool(cfg.sec_coach),
         }
 
-        
+    def validate_config(self):
+        """
+        Checks the main input restrictions.
+
+        Zero demand and zero servers are allowed for extreme-condition tests.
+        The check-in counter limit comes from the configuration, allowing
+        verification tests to raise it above the normal six-counter limit.
+        """
+        c = self.cfg
+
+        if c.horizon <= 0:
+            raise ValueError("The simulation horizon must be positive.")
+
+        if c.comm_rate < 0:
+            raise ValueError("Commuter demand cannot be negative.")
+
+        if c.comm_every <= 0 or c.prov_every <= 0:
+            raise ValueError("Flight intervals must be positive.")
+
+        if c.comm_offset < 0:
+            raise ValueError(
+                "The first commuter departure cannot be negative."
+            )
+
+        counts = (
+            c.ci_business,
+            c.ci_coach,
+            c.sec_business,
+            c.sec_coach,
+            c.comm_cap,
+            c.prov_seats_business,
+            c.prov_seats_coach,
+        )
+
+        if any(int(n) != n or n < 0 for n in counts):
+            raise ValueError(
+                "Server and seat counts must be nonnegative integers."
+            )
