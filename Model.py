@@ -339,4 +339,79 @@ class AirportSim:
 
         return p
 
+    def build_arrivals(self):
+        """
+        Generates arrivals and flight departures.
+
+        Commuter interarrival times are exponential.
+        Provincial bookings are binomial, with truncated-normal arrival
+        lead times generated independently for each passenger.
+        """
+        c = self.cfg
+
+        # Skip commuter arrivals when demand is zero.
+        if c.comm_rate > 0:
+            r = self.rng["commuter"]
+            mean_gap = 60.0 / c.comm_rate
+            t = r.exponential(mean_gap)
+
+            while t <= c.horizon:
+                self.make_pax("comm", "coach", t)
+                t += r.exponential(mean_gap)
+
+        # Scheduled flights operate even if no passengers are waiting.
+        t = c.comm_offset
+
+        while t <= c.horizon:
+            self.schedule(t, DEPART, "depart_comm")
+            t += c.comm_every
+
+        r = self.rng["provincial"]
+
+        # The input gives variance, so take its square root for the SD.
+        sd = float(np.sqrt(c.arrival_variance))
+
+        # At baseline, start with the 6 AM flight.
+        # A flight at time zero would require arrivals before the empty start.
+        dep = c.prov_every
+
+        while dep <= c.horizon:
+            self.flights[dep] = []
+
+            nb = int(
+                r.binomial(
+                    c.prov_seats_business,
+                    c.prob_occ_business,
+                )
+            )
+            nc = int(
+                r.binomial(
+                    c.prov_seats_coach,
+                    c.prob_occ_coach,
+                )
+            )
+
+            for cls, count in (("biz", nb), ("coach", nc)):
+                for _ in range(count):
+                    early = trunc_norm(
+                        r,
+                        c.arrival_mean,
+                        sd,
+                        c.arrival_low,
+                        c.arrival_high,
+                    )
+
+                    p = self.make_pax(
+                        kind="prov",
+                        cls=cls,
+                        t_arr=dep - early,
+                        dep=dep,
+                        early=early,
+                    )
+
+                    self.flights[dep].append(p)
+
+            self.schedule(dep, DEPART, "depart_prov", dep)
+            dep += c.prov_every
+
     
