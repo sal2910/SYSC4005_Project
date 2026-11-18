@@ -22,17 +22,137 @@ from Rng import make_streams, trunc_norm
 import numpy as np
 
 # Event priorities (lower = handled first when times are equal)
+# Security completion happens before departure so finishing exactly
+# at departure time still allows the passenger to catch the flight.
 SEC_DONE, CI_DONE, DEPART, ARRIVE = 0, 1, 2, 3
 
 # Passenger Class
 @dataclass
 class Pax:
-    """ Passenger Class"""
+    """ 
+    Stores passenger information and the outcome of their airport visit.
+
+    kind: "comm" or "prov"
+    cls: "biz" or "coach"
+
+    Bags and service times are generated when the passenger is created.
+    dep and early are only used for provincial passengers.
+    
+    """
+
+    kind: str
+    cls: str
+    t_arr: float
+    bags: int
+    ci_time: float
+    sec_time: float
+    dep: float = 0.0
+    early: float = 0.0
+    t_gate: float = 0.0
+    outcome: str = ""
+    left_behind: bool = False
 
 
 class Pool:
     """A pool of identical servers with one FIFO queue and time-weighted statistics."""
 
+    def __init__(self, n):
+        
+        self.n = n
+        self.busy = 0
+        self.queue = deque()
+
+        self.waits = []
+        self.max_q = 0
+
+        # Areas under the queue-length and busy-server curves.
+        self.area_q = 0.0
+        self.area_busy = 0.0
+        self.last = 0.0
+
+    def update(self, t):
+        """
+        Updates the time-weighted statistics before the pool changes state.
+
+        The previous queue length and busy count apply over the elapsed time.
+        """
+        dt = t - self.last
+        assert dt >= 0, "Pool time cannot move backwards."
+
+        self.area_q += len(self.queue) * dt
+        self.area_busy += self.busy * dt
+        self.last = t
+
+    def join(self, pax, t):
+        """
+        Adds a passenger to the FIFO queue.
+
+        The queue-entry time is stored to calculate their waiting time.
+        """
+        self.update(t)
+        self.queue.append((pax, t))
+
+    def try_start(self, t):
+        """
+        Starts the next waiting passenger if a server is free.
+
+        :return: Passenger starting service, or None
+        """
+        self.update(t)
+
+        if self.busy >= self.n or not self.queue:
+            return None
+
+        pax, t_join = self.queue.popleft()
+        self.busy += 1
+        self.waits.append(t - t_join)
+
+        return pax
+
+    def release(self, t):
+        """Releases one server when service finishes."""
+        self.update(t)
+
+        assert self.busy > 0, "Cannot release a server that is not busy."
+        self.busy -= 1
+
+    def note_queue(self):
+        """
+        Records the maximum queue after available servers have been filled.
+
+        Someone who starts service immediately should not count as waiting.
+        """
+        self.max_q = max(self.max_q, len(self.queue))
+
+    def close(self, horizon):
+        """Includes the time from the last update to the simulation horizon."""
+        self.update(horizon)
+
+    def in_system(self):
+        """Returns the number waiting plus the number in service."""
+        return len(self.queue) + self.busy
+
+    def summary(self, horizon):
+        """
+        Returns this pool's replication-level statistics.
+
+        Waiting times include only passengers who started service.
+        'served' is the number of service starts, not service completions.
+        """
+        count = len(self.waits)
+
+        return {
+            "wait": sum(self.waits) / count if count else 0.0,
+            "mean_q": self.area_q / horizon,
+            "max_q": self.max_q,
+            "util": (
+                self.area_busy / (self.n * horizon)
+                if self.n else 0.0
+            ),
+            "served": count,
+            "still_queued": len(self.queue),
+            "in_service": self.busy,
+        }
 
 # Airport Sim Class
 class AirportSim:

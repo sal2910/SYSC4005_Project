@@ -1,5 +1,5 @@
 """All experiment parameters live here. Change values via dataclasses.replace(cfg, ...),
-never by editing model.py. Time unit: MINUTES."""
+never by editing Model.py. Time unit: MINUTES."""
 
 from dataclasses import dataclass
 
@@ -57,3 +57,5 @@ class Config:
     comm_operating_cost: float = 1500.0
     agent_wage: float = 35.0
     staff_limit: float = 0.05      # check-in staffing cost must be <= 5% of ticket revenue
+
+    max_checkin_counters: int = 6
