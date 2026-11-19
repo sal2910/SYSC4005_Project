@@ -576,7 +576,7 @@ class AirportSim:
 
         return self.cfg.fare_prov_coach
 
-        
+    def results(self):
     
 
     
