@@ -532,6 +532,51 @@ class AirportSim:
                     "A provincial passenger has no flight outcome."
                 )
 
+    def run(self):
+        """
+        Runs one replication and returns its performance measures.
+
+        Events at the horizon are included.
+        The simulation does not process events after the horizon.
+        """
+        if self.has_run:
+            raise RuntimeError(
+                "Create a new AirportSim object for each replication."
+            )
+
+        self.has_run = True
+        self.build_arrivals()
+
+        handlers = {
+            "arrive": self.on_arrive,
+            "ci_done": self.on_ci_done,
+            "sec_done": self.on_sec_done,
+            "depart_prov": self.on_depart_prov,
+            "depart_comm": self.on_depart_comm,
+        }
+
+        while self.events:
+            t, _, _, event, data = heapq.heappop(self.events)
+
+            if t > self.cfg.horizon:
+                break
+
+            handlers[event](data, t)
+
+        for pool in self.pools.values():
+            pool.close(self.cfg.horizon)
+
+        self.check()
+        return self.results()
+
+    def provincial_fare(self, p):
+        """Returns the provincial fare for the passenger's cabin."""
+        if p.cls == "biz":
+            return self.cfg.fare_business
+
+        return self.cfg.fare_prov_coach
+
+        
     
 
     
