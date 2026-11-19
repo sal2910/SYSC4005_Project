@@ -501,4 +501,37 @@ class AirportSim:
             + self.pools[("sec", "coach")].in_system()
         )
 
+    def check(self):
+        """
+        Checks server capacities and passenger conservation.
+
+        Everyone who arrived must be at check-in, security, the commuter
+        gate, or have left the modeled processing system.
+        Provincial passengers leave the tracked system after security.
+        """
+        for pool in self.pools.values():
+            assert 0 <= pool.busy <= pool.n, (
+                "Busy-server count is outside the pool capacity."
+            )
+
+        inside = self.in_ci() + self.in_sec() + len(self.gate)
+        left = self.comm_boarded + self.prov_done_sec
+
+        assert self.arrived == len(self.pax), (
+            "Some generated passengers did not arrive."
+        )
+
+        assert self.arrived == inside + left, (
+            f"Passenger count mismatch: {self.arrived} arrived, "
+            f"{inside} inside, {left} left."
+        )
+
+        for p in self.pax:
+            if p.kind == "prov":
+                assert p.outcome in ("caught", "missed"), (
+                    "A provincial passenger has no flight outcome."
+                )
+
+    
+
     
