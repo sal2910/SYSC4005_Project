@@ -413,5 +413,45 @@ class AirportSim:
 
             self.schedule(dep, DEPART, "depart_prov", dep)
             dep += c.prov_every
+    
+    def start_service(self, stage, cls, t):
+        """
+        Starts waiting passengers until all available servers are filled.
+
+        Each service start schedules its corresponding completion event.
+        """
+        pool = self.pools[(stage, cls)]
+
+        while True:
+            p = pool.try_start(t)
+
+            if p is None:
+                break
+
+            if stage == "ci":
+                self.schedule(
+                    t + p.ci_time,
+                    CI_DONE,
+                    "ci_done",
+                    p,
+                )
+            else:
+                self.schedule(
+                    t + p.sec_time,
+                    SEC_DONE,
+                    "sec_done",
+                    p,
+                )
+
+        # Only passengers remaining after free servers are filled
+        # count toward the maximum queue length.
+        pool.note_queue()
+
+    def on_arrive(self, p, t):
+        """Sends an arriving passenger to the appropriate check-in queue."""
+        self.arrived += 1
+
+        self.pools[("ci", p.cls)].join(p, t)
+        self.start_service("ci", p.cls, t)
 
     
