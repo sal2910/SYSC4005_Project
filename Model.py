@@ -454,4 +454,51 @@ class AirportSim:
         self.pools[("ci", p.cls)].join(p, t)
         self.start_service("ci", p.cls, t)
 
+    def on_depart_prov(self, dep, t):
+        """Records a provincial departure and marks missed passengers."""
+        self.n_prov_flights += 1
+
+        # Anyone who has not finished security misses the flight.
+        # Assumption: they remain in processing until they finish.
+        for p in self.flights[dep]:
+            if not p.outcome:
+                p.outcome = "missed"
+
+    def on_depart_comm(self, unused, t):
+        """
+        Boards commuters in FIFO order until the flight is full.
+
+        Each passenger is counted as left behind at most once, even if
+        more than one full flight departs before they eventually board.
+        """
+        self.n_comm_flights += 1
+        seats = self.cfg.comm_cap
+
+        while self.gate and seats > 0:
+            p = self.gate.popleft()
+            p.outcome = "boarded"
+
+            self.gate_waits.append(t - p.t_gate)
+            self.comm_boarded += 1
+            seats -= 1
+
+        for p in self.gate:
+            if not p.left_behind:
+                p.left_behind = True
+                self.comm_left_behind += 1
+
+    def in_ci(self):
+        """Returns the total number waiting or in service at check-in."""
+        return (
+            self.pools[("ci", "biz")].in_system()
+            + self.pools[("ci", "coach")].in_system()
+        )
+
+    def in_sec(self):
+        """Returns the total number waiting or in service at security."""
+        return (
+            self.pools[("sec", "biz")].in_system()
+            + self.pools[("sec", "coach")].in_system()
+        )
+
     
