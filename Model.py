@@ -577,6 +577,142 @@ class AirportSim:
         return self.cfg.fare_prov_coach
 
     def results(self):
-    
+        """
+        Collects station statistics, flight outcomes, and financial results.
+
+        Mean station waits include only passengers who started service.
+        Remaining queues are reported separately.
+        Commuter gate waits include only passengers who boarded.
+        """
+        c = self.cfg
+        out = {}
+
+        for stage in ("ci", "sec"):
+            total_wait = 0.0
+            total_started = 0
+            busy_area = 0.0
+            servers = 0
+            queued = 0
+            in_service = 0
+
+            for cls in ("biz", "coach"):
+                pool = self.pools[(stage, cls)]
+
+                for name, value in pool.summary(c.horizon).items():
+                    out[f"{stage}_{cls}_{name}"] = value
+
+                total_wait += sum(pool.waits)
+                total_started += len(pool.waits)
+                busy_area += pool.area_busy
+                servers += pool.n
+                queued += len(pool.queue)
+                in_service += pool.busy
+
+            out[f"{stage}_wait_all"] = (
+                total_wait / total_started
+                if total_started else 0.0
+            )
+
+            # Combine busy-server time across both cabins.
+            # This weights utilization by the number of available servers.
+            out[f"{stage}_util_all"] = (
+                busy_area / (servers * c.horizon)
+                if servers else 0.0
+            )
+
+            out[f"{stage}_still_queued"] = queued
+            out[f"{stage}_in_service"] = in_service
+
+        prov = [p for p in self.pax if p.kind == "prov"]
+        missed = [p for p in prov if p.outcome == "missed"]
+
+        refunded = [
+            p for p in missed
+            if p.early >= c.prov_refund_min
+        ]
+
+        refund_value = sum(
+            self.provincial_fare(p) for p in refunded
+        )
+
+        out["prov_total"] = len(prov)
+
+        # With no provincial passengers, these percentages are stored as zero.
+        # Treat them as not applicable when interpreting a zero-demand test.
+        out["pct_missed"] = (
+            100.0 * len(missed) / len(prov)
+            if prov else 0.0
+        )
+
+        out["pct_caught"] = (
+            100.0 * (len(prov) - len(missed)) / len(prov)
+            if prov else 0.0
+        )
+
+        out["refund_count"] = len(refunded)
+        out["refund_value"] = refund_value
+
+        out["comm_total"] = sum(
+            p.kind == "comm" for p in self.pax
+        )
+        out["comm_boarded"] = self.comm_boarded
+
+        out["comm_gate_wait"] = (
+            sum(self.gate_waits) / len(self.gate_waits)
+            if self.gate_waits else 0.0
+        )
+
+        out["comm_left_behind"] = self.comm_left_behind
+        out["comm_still_at_gate"] = len(self.gate)
+
+        # Provincial revenue is collected for reserved seats.
+        # Assumption: commuter revenue is collected only when passengers board.
+        # Refunds are deducted separately in the profit calculation.
+        prov_revenue = sum(
+            self.provincial_fare(p) for p in prov
+        )
+        comm_revenue = self.comm_boarded * c.fare_comm_coach
+        ticket_revenue = prov_revenue + comm_revenue
+
+        flight_cost = (
+            self.n_prov_flights * c.prov_operating_cost
+            + self.n_comm_flights * c.comm_operating_cost
+        )
+
+        # Check-in agents are paid for the full simulation horizon.
+        # Divide by 60 to convert minutes to hours.
+        staff_cost = (
+            (c.ci_business + c.ci_coach)
+            * c.agent_wage
+            * c.horizon / 60.0
+        )
+
+        if ticket_revenue > 0:
+            staff_ratio = staff_cost / ticket_revenue
+        elif staff_cost > 0:
+            staff_ratio = float("inf")
+        else:
+            staff_ratio = 0.0
+
+        out["comm_flights"] = self.n_comm_flights
+        out["prov_flights"] = self.n_prov_flights
+        out["ticket_revenue"] = ticket_revenue
+        out["flight_cost"] = flight_cost
+        out["staff_cost"] = staff_cost
+        out["staff_ratio"] = staff_ratio
+
+        # Compare directly so zero revenue is handled correctly.
+        out["staff_ok"] = int(
+            staff_cost <= c.staff_limit * ticket_revenue
+        )
+
+        out["profit"] = (
+            ticket_revenue
+            - refund_value
+            - flight_cost
+            - staff_cost
+        )
+
+        return out
 
     
