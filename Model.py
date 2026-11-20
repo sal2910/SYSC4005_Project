@@ -687,32 +687,6 @@ class AirportSim:
             * c.horizon / 60.0
         )
 
-        if ticket_revenue > 0:
-            staff_ratio = staff_cost / ticket_revenue
-        elif staff_cost > 0:
-            staff_ratio = float("inf")
-        else:
-            staff_ratio = 0.0
-
-        out["comm_flights"] = self.n_comm_flights
-        out["prov_flights"] = self.n_prov_flights
-        out["ticket_revenue"] = ticket_revenue
-        out["flight_cost"] = flight_cost
-        out["staff_cost"] = staff_cost
-        out["staff_ratio"] = staff_ratio
-
-        # Compare directly so zero revenue is handled correctly.
-        out["staff_ok"] = int(
-            staff_cost <= c.staff_limit * ticket_revenue
-        )
-
-        out["profit"] = (
-            ticket_revenue
-            - refund_value
-            - flight_cost
-            - staff_cost
-        )
-
-        return out
+      
 
     
