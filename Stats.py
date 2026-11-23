@@ -49,3 +49,42 @@ def summarize(df, cols=KPIS):
         })
 
     return pd.DataFrame(rows);
+
+def reps_needed(df, rel_prec=0.05, cols=KPIS, abs_targets=ABS_TARGETS):
+    """
+    Estimates how many replications are needed from a pilot run.
+
+    The target half-width is rel_prec (e.g. 5%) of the mean, except for KPIs
+    listed in abs_targets (percentage measures), which use a fixed half-width.
+    Uses n >= (t * s / target)^2 with the pilot's t value, so treat the
+    result as a guide and check the half-widths again after the final run.
+    The answer is never below the pilot size.
+    """
+    n_pilot = len(df)
+    rows = []
+
+    for col in cols:
+        mean, sd, hw = ci95(df[col])
+
+        if col in abs_targets:
+            target = abs_targets[col]
+        else:
+            target = rel_prec * abs(mean)
+
+        if math.isnan(sd) or target <= 0:
+            needed = float("nan")       
+        elif sd == 0:
+            needed = n_pilot            
+        else:
+            t = st.t.ppf(0.975, n_pilot - 1)
+            needed = max(n_pilot, math.ceil((t * sd / target) ** 2))
+
+        rows.append({
+            "kpi": col,
+            "pilot_mean": mean,
+            "pilot_half_width": hw,
+            "target_half_width": target,
+            "reps_needed": needed,
+        })
+
+    return pd.DataFrame(rows)
