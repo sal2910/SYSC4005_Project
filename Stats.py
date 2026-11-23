@@ -88,3 +88,37 @@ def reps_needed(df, rel_prec=0.05, cols=KPIS, abs_targets=ABS_TARGETS):
         })
 
     return pd.DataFrame(rows)
+
+def paired_diff(base, alt, cols=KPIS):
+    """
+    Paired comparison of an alternative against the baseline.
+
+    Replications are matched by their 'rep' number, so both DataFrames must
+    come from the same master seed. They are sorted by rep first so a sorted
+    or filtered DataFrame cannot silently pair the wrong runs.
+    :return: mean (alt - base) with a 95% CI and whether the CI excludes zero
+    """
+    base = base.sort_values("rep").reset_index(drop=True)
+    alt = alt.sort_values("rep").reset_index(drop=True)
+
+    if not base["rep"].equals(alt["rep"]):
+        raise ValueError("Baseline and alternative must have the same replications.")
+
+    rows = []
+
+    for col in cols:
+        diff = alt[col].to_numpy() - base[col].to_numpy()
+        mean, sd, hw = ci95(diff)
+
+        # With fewer than 2 replications hw is NaN, which is never "significant"
+        significant = (not math.isnan(hw)) and not (mean - hw <= 0 <= mean + hw)
+
+        rows.append({
+            "kpi": col,
+            "mean_diff": mean,
+            "ci_low": mean - hw,
+            "ci_high": mean + hw,
+            "significant": significant,
+        })
+
+    return pd.DataFrame(rows)
