@@ -31,3 +31,21 @@ def ci95(x):
     half_width = st.t.ppf(0.975, n - 1) * sd / math.sqrt(n)
 
     return float(mean), float(sd), float(half_width)
+
+
+def summarize(df, cols=KPIS):
+    """Returns mean, SD, and 95% CI for each column in a replication DataFrame."""
+    rows = []
+
+    for col in cols:
+        mean, sd, hw = ci95(df[col])
+        rows.append({
+            "kpi": col,
+            "mean": mean,
+            "sd": sd,
+            "half_width": hw,
+            "ci_low": mean - hw,
+            "ci_high": mean + hw,
+        })
+
+    return pd.DataFrame(rows);
