@@ -110,7 +110,6 @@ def paired_diff(base, alt, cols=KPIS):
         diff = alt[col].to_numpy() - base[col].to_numpy()
         mean, sd, hw = ci95(diff)
 
-        # With fewer than 2 replications hw is NaN, which is never "significant"
         significant = (not math.isnan(hw)) and not (mean - hw <= 0 <= mean + hw)
 
         rows.append({
