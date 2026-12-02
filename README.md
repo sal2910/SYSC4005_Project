@@ -53,17 +53,7 @@ scipy
   consistency assertions; `results()` computes all measures.
 - `run_one(cfg, seed_seq)`: runs one replication and returns a dictionary of measures.
 
-## 3. Quick start
-
-```
-python -m unittest test_model        # tests (about 4 seconds)
-python experiments.py                # all experiments (about 25 seconds on one core)
-```
-
-With no arguments, `experiments.py` runs everything: a 10-replication pilot, then the baseline,
-the check-in alternatives and the demand sensitivity analysis, with 30 replications each.
-
-## 4. Running the experiments
+## 3. Running the experiments
 
 ```
 python experiments.py <mode> [--n N] [--seed SEED] [--workers W] [--levels L1 L2 ...]
@@ -109,7 +99,7 @@ python experiments.py sensitivity --n 30 --levels 30 40 50
 - **Replication count:** the pilot reports the replications needed for a half-width of 5% of the
   mean (1 percentage point for `pct_missed`). The same `--n` is then used for every experiment.
 
-## 5. Changing parameters
+## 4. Changing parameters
 
 All inputs are fields of the frozen `Config` dataclass in `config.py`. Do not edit `Model.py` to
 run an experiment. Create a modified copy instead:
@@ -143,7 +133,7 @@ check-in service. The default of 1.0 is the literal reading of the specification
 
 Invalid inputs raise `ValueError` (see `validate_config` in `Model.py`).
 
-## 6. Reproducibility
+## 5. Reproducibility
 
 - **Master seed:** `MASTER_SEED = 4005` in `experiments.py` (override with `--seed`).
 - **Replication seeds:** replication `i` uses child `i` of `np.random.SeedSequence(master_seed).spawn(n)`.
@@ -168,7 +158,7 @@ python experiments.py
 python -m unittest -v test_model 2> results/verification_log.txt
 ```
 
-## 7. Output files
+## 6. Output files
 
 Replication-level files (`pilot.csv`, `baseline.csv`, `alternatives.csv`, `sensitivity.csv`) have one
 row per replication, with `rep` and `master_seed` first, then `policy` and `comm_rate` where they
@@ -186,7 +176,7 @@ Summary files hold the mean, standard deviation and 95% confidence interval of e
 `*_paired.csv` files hold the mean paired difference (policy − baseline) with its 95% CI and
 whether the interval excludes zero.
 
-## 8. Verification and credibility tests
+## 7. Verification and credibility tests
 
 `python -m unittest -v test_model`. Test classes are named after the report section they support.
 
@@ -200,7 +190,7 @@ whether the interval excludes zero.
 
 In addition, `AirportSim.check()` runs consistency assertions after every replication.
 
-## 9. Modelling assumptions
+## 8. Modelling assumptions
 
 - **Passengers:** every passenger travels alone. Commuters are always coach and share the coach
   check-in and security queues with provincial coach passengers.
@@ -228,7 +218,7 @@ In addition, `AirportSim.check()` runs consistency assertions after every replic
 - **Statistics:** waits include only passengers who started service. Queue lengths are time-averaged
   over the horizon. Passengers still queued at the end are reported separately.
 
-## 10. Limitations
+## 9. Limitations
 
 - No real SFMA data were provided, so the model is not validated against observed performance.
   The credibility checks show agreement with queueing theory and expected behaviour only.
@@ -238,7 +228,7 @@ In addition, `AirportSim.check()` runs consistency assertions after every replic
 - Commuter arrivals are a stationary Poisson process, and demand is identical across flight times.
 - Provincial lead times follow a truncated normal; real arrivals are often skewed.
 
-## 11. Troubleshooting
+## 10. Troubleshooting
 
 | Message | Cause and fix |
 |---|---|
