@@ -16,7 +16,6 @@ ABS_TARGETS = {"pct_missed": 1.0}
 def ci95(x):
     """
     95% confidence interval for the mean of independent replications.
-
     :param x: One value per replication
     :return: (mean, sample standard deviation, half-width)
     """
