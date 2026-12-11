@@ -138,7 +138,7 @@ Invalid inputs raise `ValueError` (see `validate_config` in `Model.py`).
 - **Master seed:** `MASTER_SEED = 4005` in `experiments.py` (override with `--seed`).
 - **Replication seeds:** replication `i` uses child `i` of `np.random.SeedSequence(master_seed).spawn(n)`.
   Children are independent, so replications are independent. Spawning is prefix-stable: the first
-  10 replications of a 30-replication run are exactly the pilot's 10.
+  10 replications of a 30-replication run are exactly the pilot's 10. See SEEDS.md
 - **Streams within a replication:** `Rng.make_streams` creates separate generators for commuter
   arrivals, provincial bookings, bags, check-in times and security times. `Model.py` splits the
   last three again so commuters and provincial passengers never share a stream.
